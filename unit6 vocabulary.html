@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocabulary Quiz Game - Unit 6</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #f39c12;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        h1 { text-align: center; color: var(--primary-color); }
+        .setup-section, .quiz-section, .result-section { display: none; }
+        .active { display: block; }
+
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        .question-card {
+            background: #f9f9f9;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 5px solid var(--primary-color);
+            border-radius: 5px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .option-item {
+            background: white;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .option-item:hover { background: #eef5ff; }
+        input[type="radio"] { margin-right: 10px; }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover { background: #357abd; }
+
+        .result-card {
+            text-align: center;
+            padding: 40px;
+            border: 3px solid var(--secondary-color);
+            border-radius: 15px;
+        }
+
+        .score-big { font-size: 48px; color: var(--secondary-color); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="setup" class="setup-section active">
+        <h1>แบบทดสอบคำศัพท์ Unit 6</h1>
+        <p style="text-align:center">กรุณากรอกข้อมูลเพื่อเริ่มทำข้อสอบ (ทำได้เพียงครั้งเดียว)</p>
+        <div class="input-group">
+            <label>ชื่อ-นามสกุล:</label>
+            <input type="text" id="userName" placeholder="เช่น นายสมชาย ใจดี">
+        </div>
+        <div class="input-group">
+            <label>เลขที่:</label>
+            <input type="number" id="userNo" placeholder="เช่น 1">
+        </div>
+        <button onclick="startQuiz()">เริ่มเล่นเกม</button>
+    </div>
+
+    <div id="quiz" class="quiz-section">
+        <h2 id="userInfoDisplay"></h2>
+        <div id="questionsContainer"></div>
+        <button onclick="submitQuiz()">ส่งคำตอบและดูคะแนน</button>
+    </div>
+
+    <div id="result" class="result-section">
+        <div class="result-card">
+            <h2>สรุปคะแนน</h2>
+            <p id="finalName"></p>
+            <div class="score-big" id="scoreDisplay"></div>
+            <p>คะแนนที่ได้จากทั้งหมด 32 คะแนน</p>
+            <hr>
+            <p style="color: red;">* คุณได้ส่งคำตอบแล้ว ไม่สามารถทำซ้ำได้</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const vocabulary = [
+        { word: "Classic", ans: "ดั้งเดิม", alt: ["แปลกประหลาด", "รุนแรง", "ร่วมสมัย"] },
+        { word: "Controversial", ans: "ซึ่งก่อให้เกิดการโต้แย้ง", alt: ["โดดเด่น", "น่ากลัว", "เกี่ยวกับการมองเห็น"] },
+        { word: "Critic", ans: "นักวิจารณ์", alt: ["นักเขียน", "ศิลปิน", "ผู้ฟัง"] },
+        { word: "Mass media", ans: "สื่อมวลชน", alt: ["บทสนทนา", "ภาพวาด", "เนื้อเพลง"] },
+        { word: "Portrait", ans: "ภาพวาดคน/ภาพเหมือน", alt: ["ทิวทัศน์", "จิตวิญญาณ", "นิทาน"] },
+        { word: "Scene", ans: "ฉาก/สถานการณ์", alt: ["บทพูด", "น้ำเสียง", "ตัวละคร"] },
+        { word: "Striking", ans: "โดดเด่น สะดุดตา", alt: ["เชย", "น่ากลัว", "ดั้งเดิม"] },
+        { word: "Visual", ans: "เกี่ยวกับการมองเห็น", alt: ["เกี่ยวกับการฟัง", "เกี่ยวกับการดมกลิ่น", "เกี่ยวกับการสัมผัส"] },
+        { word: "Abstract", ans: "ที่เป็นนามธรรม", alt: ["ที่เป็นรูปธรรม", "ที่เป็นของจริง", "ที่มีกำไร"] },
+        { word: "Commercial", ans: "เพื่อหวังกำไร/การค้า", alt: ["เพื่อการกุศล", "เพื่อการศึกษา", "เพื่อความบันเทิง"] },
+        { word: "Dialogue", ans: "บทสนทนา", alt: ["บทนำ", "ชื่อเรื่อง", "คำศัพท์"] },
+        { word: "Novelist", ans: "นักเขียนนวนิยาย", alt: ["นักดนตรี", "นักเต้น", "นักวิชาการ"] },
+        { word: "Observation", ans: "การสังเกต/การเฝ้าดู", alt: ["การนอนหลับ", "การส่งมอบ", "การจดบันทึก"] },
+        { word: "Release", ans: "ปล่อย/ออกวางจำหน่าย", alt: ["เก็บรักษา", "ซื้อคืน", "ปฏิเสธ"] },
+        { word: "Script", ans: "งานเขียน/บทพูด", alt: ["ทำนอง", "รูปถ่าย", "การแสดง"] },
+        { word: "Violent", ans: "รุนแรง/ใช้กำลัง", alt: ["อ่อนโยน", "เงียบสงบ", "สวยงาม"] },
+        { word: "Bizarre", ans: "แปลกประหลาด", alt: ["ธรรมดา", "คุ้นเคย", "หรูหรา"] },
+        { word: "Contemporary", ans: "ร่วมสมัย", alt: ["โบราณ", "ล้าสมัย", "อนาคต"] },
+        { word: "Context", ans: "บริบท", alt: ["เนื้อหา", "ชื่อเรื่อง", "ความหมาย"] },
+        { word: "Feelings", ans: "อารมณ์ ความรู้สึก", alt: ["ความคิด", "การกระทำ", "สถานที่"] },
+        { word: "Lyrics", ans: "เนื้อเพลง", alt: ["ทำนอง", "เสียงกลอง", "ชื่อเพลง"] },
+        { word: "Rhythm", ans: "จังหวะเสียง", alt: ["ความดัง", "ความเร็ว", "เครื่องดนตรี"] },
+        { word: "Tone", ans: "น้ำเสียง", alt: ["ใบหน้า", "ท่าทาง", "สีผิว"] },
+        { word: "Unfashionable", ans: "เชย ล้าสมัย", alt: ["ทันสมัย", "สวยงาม", "ราคาแพง"] },
+        { word: "Absorbed", ans: "หมกมุ่น/ตั้งอกตั้งใจ", alt: ["เบื่อหน่าย", "ละเลย", "ขี้เกียจ"] },
+        { word: "Colorful", ans: "มีสีสันสดใส", alt: ["สีขาวดำ", "จืดชืด", "มืดมน"] },
+        { word: "Compromise", ans: "ประนีประนอม", alt: ["เอาชนะ", "ยอมแพ้", "ต่อสู้"] },
+        { word: "Glance", ans: "ชำเลือง/เหลือบดู", alt: ["จ้องมอง", "หลับตา", "หลบตา"] },
+        { word: "Solo", ans: "เดี่ยว/คนเดียว", alt: ["กลุ่ม", "คู่", "ทีม"] },
+        { word: "Soul", ans: "จิตวิญญาณ", alt: ["ร่างกาย", "เลือด", "กระดูก"] },
+        { word: "Tale", ans: "เรื่องเล่า นิทาน", alt: ["ข่าว", "สารคดี", "รายงาน"] },
+        { word: "Terrifying", ans: "น่ากลัว/น่าสะพรึง", alt: ["น่าตื่นเต้น", "น่าเบื่อ", "น่ารื่นรมย์"] }
+    ];
+
+    function startQuiz() {
+        const name = document.getElementById('userName').value;
+        const no = document.getElementById('userNo').value;
+
+        if(!name || !no) {
+            alert("กรุณากรอกชื่อและเลขที่ก่อนเริ่มเกมครับ");
+            return;
+        }
+
+        document.getElementById('setup').classList.remove('active');
+        document.getElementById('quiz').classList.add('active');
+        document.getElementById('userInfoDisplay').innerText = `ผู้เล่น: ${name} (เลขที่ ${no})`;
+        
+        renderQuestions();
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById('questionsContainer');
+        vocabulary.forEach((item, index) => {
+            const options = [...item.alt, item.ans].sort(() => Math.random() - 0.5);
+            
+            const qDiv = document.createElement('div');
+            qDiv.className = 'question-card';
+            qDiv.innerHTML = `
+                <p><strong>ข้อที่ ${index + 1}:</strong> "${item.word}" หมายถึงอะไร?</p>
+                <div class="options-grid">
+                    ${options.map(opt => `
+                        <label class="option-item">
+                            <input type="radio" name="q${index}" value="${opt}"> ${opt}
+                        </label>
+                    `).join('')}
+                </div>
+            `;
+            container.appendChild(qDiv);
+        });
+    }
+
+    function submitQuiz() {
+        let score = 0;
+        let answeredAll = true;
+
+        vocabulary.forEach((item, index) => {
+            const selected = document.querySelector(`input[name="q${index}"]:checked`);
+            if(!selected) {
+                answeredAll = false;
+            } else {
+                if(selected.value === item.ans) {
+                    score++;
+                }
+            }
+        });
+
+        if(!answeredAll) {
+            if(!confirm("คุณยังตอบไม่ครบทุกข้อ ต้องการส่งคำตอบจริงหรือไม่?")) return;
+        }
+
+        const name = document.getElementById('userName').value;
+        const no = document.getElementById('userNo').value;
+
+        document.getElementById('quiz').classList.remove('active');
+        document.getElementById('result').classList.add('active');
+        document.getElementById('finalName').innerText = `คุณ ${name} เลขที่ ${no}`;
+        document.getElementById('scoreDisplay').innerText = `${score} / 32`;
+        
+        // ล็อกไม่ให้เลื่อนกลับไปแก้
+        window.scrollTo(0,0);
+    }
+</script>
+
+</body>
+</html>
